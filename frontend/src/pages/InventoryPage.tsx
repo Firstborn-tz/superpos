@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import * as XLSX from 'xlsx'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import Modal from '@/components/common/Modal'
 import { useAuthStore } from '@/store/authStore'
@@ -21,7 +22,6 @@ import {
   isOutOfStock,
 } from '@/utils/helpers'
 import { PlusIcon, SearchIcon, PrintIcon, BoxIcon, WarningIcon, ReportsIcon } from '@/components/common/Icons'
-import { exportToCsv } from '@/utils/csv'
 import { addBatch, adjustBatchQuantity, ensureBatches, getBatchStatusCounts } from '@/utils/batches'
 import type { StockBatch } from '@/types'
 
@@ -90,7 +90,13 @@ export default function InventoryPage() {
       'Price per Product': '',
       'Total Product Price': totalValue,
     })
-    exportToCsv('inventory-list', rows)
+    const worksheet = XLSX.utils.json_to_sheet(rows, {
+      header: ['Product Name', 'Quantity', 'Price per Product', 'Total Product Price'],
+    })
+    worksheet['!cols'] = [{ wch: 32 }, { wch: 12 }, { wch: 20 }, { wch: 22 }]
+    const workbook = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Inventory')
+    XLSX.writeFile(workbook, 'inventory-list.xlsx')
   }
 
   function handleAddProduct(data: {
