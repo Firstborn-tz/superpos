@@ -78,7 +78,7 @@ export default function InventoryPage() {
   const totalValue = useMemo(() => scoped.reduce((s, i) => s + i.buyingPrice * i.currentStock, 0), [scoped])
 
   function handleExportInventory() {
-    const rows = scoped.map((item) => ({
+    const rows: Record<string, string | number>[] = scoped.map((item) => ({
       'Product Name': item.productName,
       Quantity: item.currentStock,
       'Price per Product': item.buyingPrice,
