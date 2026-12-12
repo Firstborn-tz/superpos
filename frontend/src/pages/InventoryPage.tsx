@@ -21,6 +21,7 @@ import {
   isOutOfStock,
 } from '@/utils/helpers'
 import { PlusIcon, SearchIcon, PrintIcon, BoxIcon, WarningIcon, ReportsIcon } from '@/components/common/Icons'
+import { exportToCsv } from '@/utils/csv'
 import { addBatch, adjustBatchQuantity, ensureBatches, getBatchStatusCounts } from '@/utils/batches'
 import type { StockBatch } from '@/types'
 
@@ -75,6 +76,22 @@ export default function InventoryPage() {
   }, [scoped, search, filter])
 
   const totalValue = useMemo(() => scoped.reduce((s, i) => s + i.buyingPrice * i.currentStock, 0), [scoped])
+
+  function handleExportInventory() {
+    const rows = scoped.map((item) => ({
+      'Product Name': item.productName,
+      Quantity: item.currentStock,
+      'Price per Product': item.buyingPrice,
+      'Total Product Price': item.buyingPrice * item.currentStock,
+    }))
+    rows.push({
+      'Product Name': 'TOTAL INVENTORY AMOUNT',
+      Quantity: scoped.reduce((sum, item) => sum + item.currentStock, 0),
+      'Price per Product': '',
+      'Total Product Price': totalValue,
+    })
+    exportToCsv('inventory-list', rows)
+  }
 
   function handleAddProduct(data: {
     productName: string
@@ -204,14 +221,24 @@ export default function InventoryPage() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {isAdmin && (
-            <div className="bg-app-card rounded-card shadow-card px-5 py-3 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-primary-50 text-primary flex items-center justify-center">
-                <BoxIcon width={18} height={18} />
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="bg-app-card rounded-card shadow-card px-5 py-3 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-primary-50 text-primary flex items-center justify-center">
+                  <BoxIcon width={18} height={18} />
+                </div>
+                <div>
+                  <div className="text-xs text-app-muted">Total Inventory Value</div>
+                  <div className="font-bold text-app-heading">{formatCurrency(totalValue)}</div>
+                </div>
               </div>
-              <div>
-                <div className="text-xs text-app-muted">Total Inventory Value</div>
-                <div className="font-bold text-app-heading">{formatCurrency(totalValue)}</div>
-              </div>
+              <button
+                type="button"
+                onClick={handleExportInventory}
+                className="flex items-center gap-2 border border-app-border-input text-app-body hover:bg-app-hover font-semibold px-4 py-2.5 rounded-lg text-sm transition-colors"
+              >
+                <ReportsIcon width={16} height={16} />
+                Export Inventory
+              </button>
             </div>
           )}
           <button
